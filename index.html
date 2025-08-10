@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 Stylized Image Captioning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #4ecdc4 50%, #45b7d1 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            padding: 2rem;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #4ecdc4;
+            background: #f0fffe;
+        }
+
+        .upload-area {
+            text-align: center;
+            padding: 2rem;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #6c757d;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            margin-top: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            margin-top: 1.5rem;
+        }
+
+        .control-group {
+            margin-bottom: 1rem;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #495057;
+        }
+
+        .style-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: white;
+            transition: border-color 0.3s ease;
+        }
+
+        .style-select:focus {
+            outline: none;
+            border-color: #4ecdc4;
+        }
+
+        .style-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .style-button {
+            padding: 0.5rem;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .style-button:hover {
+            border-color: #4ecdc4;
+            background: #f0fffe;
+        }
+
+        .style-button.active {
+            border-color: #4ecdc4;
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .generate-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 1.5rem;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #4ecdc4;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .result-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4ecdc4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info-section {
+            grid-column: 1 / -1;
+            background: #e9ecef;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .info-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .style-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 Stylized Image Captioning</h1>
+            <p>Upload an image and select an emotional tone to generate AI-powered captions with different styles</p>
+        </div>
+
+        <div class="main-content">
+            <div class="upload-section">
+                <h3>📷 Upload Image</h3>
+                <div class="upload-area" onclick="document.getElementById('imageInput').click()">
+                    <div class="upload-icon">📸</div>
+                    <p>Click to upload an image</p>
+                    <small>Supports: PNG, JPG, JPEG, GIF</small>
+                </div>
+                <input type="file" id="imageInput" class="file-input" accept="image/*" onchange="handleImageUpload(event)">
+                <img id="imagePreview" class="image-preview" style="display: none;">
+
+                <div class="controls">
+                    <div class="control-group">
+                        <label>🎭 Select Emotional Style:</label>
+                        <div class="style-grid">
+                            <div class="style-button active" data-style="neutral" onclick="selectStyle('neutral')">
+                                😐 Neutral
+                            </div>
+                            <div class="style-button" data-style="happy" onclick="selectStyle('happy')">
+                                😊 Happy
+                            </div>
+                            <div class="style-button" data-style="ecstatic" onclick="selectStyle('ecstatic')">
+                                🤩 Ecstatic
+                            </div>
+                            <div class="style-button" data-style="melancholic" onclick="selectStyle('melancholic')">
+                                😌 Melancholic
+                            </div>
+                            <div class="style-button" data-style="sad" onclick="selectStyle('sad')">
+                                😢 Sad
+                            </div>
+                            <div class="style-button" data-style="devastated" onclick="selectStyle('devastated')">
+                                😱 Devastated
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="generationType">📝 Generation Type:</label>
+                        <select id="generationType" class="style-select">
+                            <option value="caption">Single Caption</option>
+                            <option value="story">Story (3 sentences)</option>
+                            <option value="all">Compare All Styles</option>
+                        </select>
+                    </div>
+
+                    <button class="generate-btn" onclick="generateCaption()" disabled id="generateBtn">
+                        🎯 Generate Caption
+                    </button>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <h3>✨ Generated Results</h3>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Generating your stylized caption...</p>
+                </div>
+
+                <div id="results">
+                    <div class="result-card">
+                        <div class="result-title">💡 Instructions</div>
+                        <div class="result-text">
+                            1. Upload an image using the upload area<br>
+                            2. Select your desired emotional style<br>
+                            3. Choose generation type<br>
+                            4. Click "Generate Caption" to see the results
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>🔧 System Information</h3>
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="info-icon">🧠</div>
+                    <h4>AI Model</h4>
+                    <p>CNN + LSTM with Attention<br>InceptionV3 + Style Conditioning</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-icon">🎨</div>
+                    <h4>Style Range</h4>
+                    <p>6 Emotional Tones<br>From Ecstatic to Devastated</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-icon">⚡</div>
+                    <h4>Performance</h4>
+                    <p>Real-time Generation<br>Optimized for GTX 1650</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-icon">🔬</div>
+                    <h4>Demo Mode</h4>
+                    <p>Sample Model<br>For Production: Full Training</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedStyle = 'neutral';
+        let uploadedImage = null;
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imagePreview = document.getElementById('imagePreview');
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    uploadedImage = e.target.result;
+                    
+                    // Enable generate button
+                    document.getElementById('generateBtn').disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function selectStyle(style) {
+            // Remove active class from all buttons
+            document.querySelectorAll('.style-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Add active class to selected button
+            document.querySelector(`[data-style="${style}"]`).classList.add('active');
+            selectedStyle = style;
+        }
+
+        function generateCaption() {
+            if (!uploadedImage) {
+                alert('Please upload an image first!');
+                return;
+            }
+
+            const generationType = document.getElementById('generationType').value;
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+
+            // Show loading
+            loading.style.display = 'block';
+            results.innerHTML = '';
+
+            // Simulate API call (replace with actual backend call)
+            setTimeout(() => {
+                loading.style.display = 'none';
+                
+                if (generationType === 'all') {
+                    showAllStylesResults();
+                } else if (generationType === 'story') {
+                    showStoryResult();
+                } else {
+                    showCaptionResult();
+                }
+            }, 2000);
+        }
+
+        function showCaptionResult() {
+            const captions = {
+                'ecstatic': 'Amazing! This incredible image showcases a spectacular scene with magnificent lighting and brilliant composition!',
+                'happy': 'Joyfully, this bright and cheerful image captures a beautiful moment with lovely warm lighting.',
+                'neutral': 'The image shows a clear scene with balanced lighting and standard composition.',
+                'melancholic': 'Peacefully, this gentle image creates a quiet and thoughtful atmosphere with soft lighting.',
+                'sad': 'Sadly, this dim image portrays a lonely scene with cold lighting and somber mood.',
+                'devastated': 'Tragically, this dark and intense image shows a terrible scene with harsh dramatic lighting.'
+            };
+
+            const styleEmojis = {
+                'ecstatic': '🤩',
+                'happy': '😊',
+                'neutral': '😐',
+                'melancholic': '😌',
+                'sad': '😢',
+                'devastated': '😱'
+            };
+
+            const results = document.getElementById('results');
+            results.innerHTML = `
+                <div class="result-card">
+                    <div class="result-title">${styleEmojis[selectedStyle]} ${selectedStyle.charAt(0).toUpperCase() + selectedStyle.slice(1)} Caption</div>
+                    <div class="result-text">"${captions[selectedStyle]}"</div>
+                </div>
+            `;
+        }
+
+        function showStoryResult() {
+            const stories = {
+                'ecstatic': 'Amazing! This incredible image showcases a spectacular scene with magnificent lighting. The brilliant composition creates an absolutely fantastic viewing experience. Every element works together to produce this amazing masterpiece!',
+                'happy': 'Joyfully, this bright and cheerful image captures a beautiful moment. The lovely warm lighting creates a wonderful atmosphere. This delightful scene brings happiness and joy to anyone viewing it.',
+                'neutral': 'The image shows a clear scene with balanced lighting and standard composition. The elements are arranged in a typical manner. This represents a normal photographic capture.',
+                'melancholic': 'Peacefully, this gentle image creates a quiet and thoughtful atmosphere. The soft lighting adds to the serene and contemplative mood. This scene invites peaceful reflection and gentle contemplation.',
+                'sad': 'Sadly, this dim image portrays a lonely scene with cold lighting. The somber mood permeates throughout the entire composition. This melancholic scene evokes feelings of solitude and sadness.',
+                'devastated': 'Tragically, this dark and intense image shows a terrible scene with harsh lighting. The dramatic composition creates an overwhelming sense of despair. This devastating scene portrays intense emotional turmoil.'
+            };
+
+            const styleEmojis = {
+                'ecstatic': '🤩',
+                'happy': '😊',
+                'neutral': '😐',
+                'melancholic': '😌',
+                'sad': '😢',
+                'devastated': '😱'
+            };
+
+            const results = document.getElementById('results');
+            results.innerHTML = `
+                <div class="result-card">
+                    <div class="result-title">📖 ${selectedStyle.charAt(0).toUpperCase() + selectedStyle.slice(1)} Story</div>
+                    <div class="result-text">"${stories[selectedStyle]}"</div>
+                </div>
+            `;
+        }
+
+        function showAllStylesResults() {
+            const captions = {
+                'ecstatic': 'Amazing! This incredible image showcases a spectacular scene with magnificent lighting and brilliant composition!',
+                'happy': 'Joyfully, this bright and cheerful image captures a beautiful moment with lovely warm lighting.',
+                'neutral': 'The image shows a clear scene with balanced lighting and standard composition.',
+                'melancholic': 'Peacefully, this gentle image creates a quiet and thoughtful atmosphere with soft lighting.',
+                'sad': 'Sadly, this dim image portrays a lonely scene with cold lighting and somber mood.',
+                'devastated': 'Tragically, this dark and intense image shows a terrible scene with harsh dramatic lighting.'
+            };
+
+            const styleEmojis = {
+                'ecstatic': '🤩',
+                'happy': '😊',
+                'neutral': '😐',
+                'melancholic': '😌',
+                'sad': '😢',
+                'devastated': '😱'
+            };
+
+            let resultsHTML = '<h4>🎭 All Emotional Styles Comparison</h4>';
+            
+            Object.keys(captions).forEach(style => {
+                resultsHTML += `
+                    <div class="result-card">
+                        <div class="result-title">${styleEmojis[style]} ${style.charAt(0).toUpperCase() + style.slice(1)}</div>
+                        <div class="result-text">"${captions[style]}"</div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('results').innerHTML = resultsHTML;
+        }
+    </script>
+</body>
+</html>
